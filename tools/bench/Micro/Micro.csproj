@@ -12,7 +12,11 @@
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>disable</Nullable>
-    <AssemblyName>ConfReg.Bench.Micro</AssemblyName>
+    <!-- NO AssemblyName override here, deliberately. BenchmarkDotNet finds the project by searching for a .csproj
+         whose name matches the ASSEMBLY name; with AssemblyName set to something else it fails with
+         "Unable to find ConfReg.Bench.Micro ... Most probably the name of output exe is different than the name of the
+         .csproj", reports NA for every benchmark, and still exits 0. A silent non-result is worse than a crash, so the
+         assembly is left named after the project file. -->
     <RootNamespace>ConfReg.Bench.Micro</RootNamespace>
   </PropertyGroup>
 

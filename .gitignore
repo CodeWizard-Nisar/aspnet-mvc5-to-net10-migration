@@ -18,3 +18,6 @@ secrets.config
 # with the raw evidence committed under docs/results/.
 tools/bench/results/
 tools/bench/**/BenchmarkDotNet.Artifacts/
+
+# BenchmarkDotNet writes these wherever it is run from; the committed results are in docs/results/.
+BenchmarkDotNet.Artifacts/

@@ -69,8 +69,28 @@ last available seat. Those are listed separately in
 
 ## Results
 
-Benchmarks go here after Phase 6: requests/sec, p95 latency, memory and
-cold start, legacy against modern on the same dataset.
+Measured on a 4-core Linux container, Release builds, identical seeded data, full method and raw output in
+**[docs/06-results.md](docs/06-results.md)**.
+
+| | Legacy.Web (net48 **on Mono**) | Modern.Web (.NET 10) |
+|---|---|---|
+| `/Talks` throughput | 139 rps | **1594 rps** |
+| `/Talks` p95 | 648 ms | **8.2 ms** |
+| `/Admin` p95 | 244 ms | **15.1 ms** |
+| cold start to first dashboard | 3.24 s | **2.31 s** |
+| memory after load | 422 MB | 241 MB |
+| socket errors under load | 193 | **0** |
+
+**The legacy column is Mono, not IIS**, so it is not a verdict on .NET Framework; the harness turns that into a real
+comparison with one command on Windows. The figures that need no such caveat:
+
+- **The YARP gateway costs under 1 ms at p95** (+0.3 to +1.3 ms) and 4–13% of throughput — the price of being able to
+  move a page between runtimes by changing one setting.
+- **Shared session is the expensive part of the transition**: while login still lives on the legacy app, fetching the
+  session over HTTP on every request costs ~13 ms at p50 and cuts throughput ~4×, and the migrated app is pinned to the
+  speed of the app it is replacing. It is switched off as soon as the login page moves.
+- **The shared business rules are free** — nanoseconds — so the performance story is about the host and the data layer,
+  never the rules.
 
 ## Running locally
 

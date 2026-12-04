@@ -1,0 +1,10 @@
+endpoint=/Talks?format=json duration=15s repeats=3 connections=8
+no-session-fetch                   run=1 RESULT rps=1403.6 requests=21103 seconds=15.0 wrk_errors=0 non200=0 p50=5.25 p95=10.21 p99=13.36 max=24.41 codes=-
+no-session-fetch                   run=2 RESULT rps=1783.6 requests=26785 seconds=15.0 wrk_errors=0 non200=0 p50=4.25 p95=7.15 p99=9.10 max=17.17 codes=-
+no-session-fetch                   run=3 RESULT rps=1765.2 requests=26524 seconds=15.0 wrk_errors=0 non200=0 p50=4.29 p95=7.32 p99=9.71 max=22.48 codes=-
+with-session-fetch                 run=1 RESULT rps=432.6 requests=6501 seconds=15.0 wrk_errors=0 non200=0 p50=17.90 p95=29.57 p99=35.60 max=49.72 codes=-
+with-session-fetch                 run=2 RESULT rps=454.1 requests=6825 seconds=15.0 wrk_errors=0 non200=0 p50=17.06 p95=27.24 p99=33.00 max=49.51 codes=-
+with-session-fetch                 run=3 RESULT rps=444.9 requests=6685 seconds=15.0 wrk_errors=0 non200=0 p50=17.50 p95=27.57 p99=34.10 max=55.32 codes=-
+legacy-session-endpoint            run=1 RESULT rps=541.1 requests=8126 seconds=15.0 wrk_errors=0 non200=0 p50=14.17 p95=22.18 p99=27.12 max=52.75 codes=-
+legacy-session-endpoint            run=2 RESULT rps=460.7 requests=6922 seconds=15.0 wrk_errors=0 non200=0 p50=16.80 p95=26.15 p99=31.75 max=53.58 codes=-
+legacy-session-endpoint            run=3 RESULT rps=510.2 requests=7663 seconds=15.0 wrk_errors=0 non200=0 p50=15.16 p95=22.93 p99=28.09 max=57.45 codes=-
