@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    EF Core 10 for ONE bounded context: Talks, and the read side of Registrations.
+    net10.0 only, and that is the point rather than an oversight: EF Core 10 cannot run on .NET Framework 4.8, so this
+    assembly simply does not exist for Legacy.Web. Anything that must keep working on the old runtime stays in
+    Shared.Data, which is still multi-targeted and still on EF6. See docs/07-efcore.md.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>ConfReg.Data.EfCore</RootNamespace>
+    <AssemblyName>ConfReg.Data.EfCore</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.16" />
+    <!-- The ENTITIES are shared with EF6; the mapping is not (it is fluent, in ConfRegCoreContext). Shared.Data comes
+         in because this assembly also hosts the composition switch that chooses between the two implementations, and
+         because everything outside the bounded context is still EF6. -->
+    <ProjectReference Include="..\Shared.Domain\Shared.Domain.csproj" />
+    <ProjectReference Include="..\Shared.Data\Shared.Data.csproj" />
+  </ItemGroup>
+
+</Project>

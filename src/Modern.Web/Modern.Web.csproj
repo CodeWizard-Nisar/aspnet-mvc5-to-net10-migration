@@ -18,11 +18,11 @@
   <ItemGroup>
     <!-- Newtonsoft, on purpose: the legacy JSON shape is defined by JavaScriptSerializer, and Newtonsoft with explicit settings
          is the one serializer that can reproduce it byte for byte (see Infrastructure/LegacyJson.cs). -->
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.SystemWebAdapters" Version="2.3.0" />
     <PackageReference Include="Microsoft.AspNetCore.SystemWebAdapters.CoreServices" Version="2.3.0" />
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
-    <ProjectReference Include="..\Shared.Data\Shared.Data.csproj" />
+    <ProjectReference Include="..\Shared.Data.EfCore\Shared.Data.EfCore.csproj" />
   </ItemGroup>
 
 </Project>

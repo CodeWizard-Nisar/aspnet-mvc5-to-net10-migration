@@ -36,19 +36,25 @@ namespace ConfReg.Data.Services
         private readonly ISettings _settings;
         private readonly SettingsService _prices;
         private readonly PaymentGateway _gateway;
+        private readonly ITalkStore _talks;
 
-        public RegistrationService(IConfRegContextFactory db, ISettings settings, SettingsService prices, PaymentGateway gateway)
+        public RegistrationService(IConfRegContextFactory db, ISettings settings, SettingsService prices, PaymentGateway gateway, ITalkStore talks)
         {
             _db = db;
             _settings = settings;
             _prices = prices;
             _gateway = gateway;
+            _talks = talks;
         }
 
         /// <summary>Seats currently held per talk. Pending and Paid hold seats; Cancelled and Expired do not.</summary>
-        public Dictionary<int, int> SeatsTaken(ConfRegContext ctx)
+        /// <summary>
+        /// Phase 7: the capacity query now goes through ITalkStore, so it runs on whichever ORM the host is configured
+        /// with. It used to take a ConfRegContext, which is an EF6 type and made the method unimplementable on EF Core.
+        /// </summary>
+        public Dictionary<int, int> SeatsTaken()
         {
-            return SeatCounts.For(ctx);
+            return _talks.SeatsTaken();
         }
 
         /// <summary>
@@ -67,7 +73,10 @@ namespace ConfReg.Data.Services
 
                 var ids = (talkIds ?? new int[0]).Distinct().ToList();
                 var talks = ctx.Talks.Where(t => ids.Contains(t.Id)).ToList();
-                var errors = TalkRules.Validate(talks, SeatsTaken(ctx), _settings.MaxTalksPerRegistration);
+                // Known problem E1, unchanged and now a little more visible: the seat counts come from their own query
+                // (possibly through a different ORM) and the insert below is a separate statement, so two people taking
+                // the last seat at the same instant can still both succeed. Phase 7 moved the ORM, not the locking.
+                var errors = TalkRules.Validate(talks, SeatsTaken(), _settings.MaxTalksPerRegistration);
                 if (errors.Count > 0) return errors;
 
                 // Re-use the Attendee row if this email registered before.

@@ -65,7 +65,7 @@ last available seat. Those are listed separately in
 | 4 | Background jobs to a Worker Service | [04-jobs](docs/04-jobs.md) |
 | 5 | Strangler-fig migration of the web tier | [05-strangler](docs/05-strangler.md) |
 | 6 | Benchmarks | [06-results](docs/06-results.md) |
-| 7 | EF6 to EF Core, one context | [07-efcore](docs/07-efcore.md) |
+| 7 | EF6 to EF Core, one bounded context | [07-efcore](docs/07-efcore.md) |
 
 ## Results
 
@@ -91,6 +91,8 @@ comparison with one command on Windows. The figures that need no such caveat:
   speed of the app it is replacing. It is switched off as soon as the login page moves.
 - **The shared business rules are free** — nanoseconds — so the performance story is about the host and the data layer,
   never the rules.
+- **Moving a bounded context from EF6 to EF Core did not move the benchmark** (Phase 7). The first run said EF Core was
+  9–19% slower; that was a misconfiguration of mine, and fixing it closed the gap entirely.
 
 ## Running locally
 

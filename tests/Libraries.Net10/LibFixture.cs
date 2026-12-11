@@ -2,6 +2,8 @@ using System.Data.Entity;
 using ConfReg.Data;
 using ConfReg.Data.Configuration;
 using ConfReg.Data.Infrastructure;
+using ConfReg.Data.EfCore;
+using ConfReg.Data.Repositories;
 using ConfReg.Data.Seed;
 using ConfReg.Domain.Abstractions;
 using ConfReg.Domain.Security;
@@ -25,6 +27,12 @@ public sealed class LibFixture
 
     public ISettings Settings { get; }
     public IConfRegContextFactory Db { get; }
+    /// <summary>Phase 7: the bounded context on EF6 and on EF Core, so tests can assert the two agree.</summary>
+    public ITalkStore Ef6Talks { get; private set; }
+    public ITalkStore EfCoreTalks { get; private set; }
+    public IRegistrationReader Ef6Registrations { get; private set; }
+    public IRegistrationReader EfCoreRegistrations { get; private set; }
+    public IConfRegCoreContextFactory CoreDb { get; private set; }
     public IPasswordHasher Hasher { get; } = new BCryptPasswordHasher();
     public LegacyPasswordCipher Legacy { get; }
     public string ConnectionString { get; }
@@ -48,6 +56,12 @@ public sealed class LibFixture
         using (var ctx = Db.Create()) ctx.Database.Delete();
         Database.SetInitializer(new ConfRegInitializer(Hasher));
         using (var ctx = Db.Create()) ctx.Database.Initialize(force: true);
+
+        CoreDb = new ConfRegCoreContextFactory(Settings);
+        Ef6Talks = new Ef6TalkStore(Db);
+        EfCoreTalks = new EfCoreTalkStore(CoreDb);
+        Ef6Registrations = new Ef6RegistrationReader(Db);
+        EfCoreRegistrations = new EfCoreRegistrationReader(CoreDb);
     }
 
     /// <summary>Exactly the modern binding path: IConfiguration section "ConfReg" into ConfRegOptions.</summary>

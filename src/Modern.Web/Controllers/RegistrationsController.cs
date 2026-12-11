@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Microsoft.AspNetCore.Mvc;
 using ConfReg.Data.Infrastructure;
+using ConfReg.Domain.Abstractions;
 using ConfReg.Domain.Entities;
 using ConfReg.Domain.Services;
 using ConfReg.ViewModels;
@@ -12,20 +13,25 @@ namespace ConfReg.Modern.Controllers
     // redirect, so they never reach a view, so the layout's login check never runs for them.
     public class RegistrationsController : AppController
     {
+        // Phase 7: the READ paths use IRegistrationReader (EF6 or EF Core, the controller cannot tell). The write
+        // paths below keep the EF6 context, because the registration write model is still shared with the public
+        // wizard on .NET Framework. See docs/07-efcore.md.
         private readonly IConfRegContextFactory _db;
         private readonly PaymentGateway _gateway;
-        public RegistrationsController(IConfRegContextFactory db, PaymentGateway gateway) { _db = db; _gateway = gateway; }
+        private readonly IRegistrationReader _reader;
+        public RegistrationsController(IConfRegContextFactory db, PaymentGateway gateway, IRegistrationReader reader)
+        {
+            _db = db; _gateway = gateway; _reader = reader;
+        }
 
         public IActionResult Index(string status)
         {
-            using (var ctx = _db.Create())
             {
-                var query = ctx.Registrations.AsQueryable();
                 RegistrationStatus s;
-                if (Enum.TryParse(status, true, out s) && Enum.IsDefined(typeof(RegistrationStatus), s))
-                    query = query.Where(r => r.Status == s);
+                RegistrationStatus? filter = Enum.TryParse(status, true, out s) && Enum.IsDefined(typeof(RegistrationStatus), s)
+                    ? s : (RegistrationStatus?)null;
 
-                var rows = query.OrderByDescending(r => r.CreatedUtc).ThenByDescending(r => r.Id).Take(200).ToList()
+                var rows = _reader.Recent(filter, 200)
                     .Select(r => new RegistrationRow
                     {
                         Id = r.Id, ReferenceCode = r.ReferenceCode,
@@ -39,10 +45,8 @@ namespace ConfReg.Modern.Controllers
 
         public IActionResult Details(int id)
         {
-            using (var ctx = _db.Create())
             {
-                var r = ctx.Registrations.Include("Attendee").Include("RegistrationTalks.Talk").Include("Payments")
-                    .FirstOrDefault(x => x.Id == id);
+                var r = _reader.Detail(id);
                 if (r == null) return NotFound();
 
                 bool paidOk = r.Payments.Any(p => p.Status == PaymentStatus.Succeeded);

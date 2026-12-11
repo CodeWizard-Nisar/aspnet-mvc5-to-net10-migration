@@ -1,5 +1,6 @@
 using ConfReg.Data;
 using ConfReg.Data.Configuration;
+using ConfReg.Data.EfCore;
 using ConfReg.Data.Infrastructure;
 using ConfReg.Data.Services;
 using ConfReg.Domain.Abstractions;
@@ -31,7 +32,9 @@ Database.SetInitializer<ConfRegContext>(null); // never create or seed from here
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<ISettings>(sp => new ConfRegSettings(sp.GetRequiredService<IOptions<ConfRegOptions>>().Value));
-builder.Services.AddSingleton<IConfRegContextFactory, ConfRegContextFactory>();
+// Phase 7: the Talks + Registrations bounded context runs on EF Core by default, EF6 with Data:Provider=Ef6.
+// Registers the EF6 context factory either way, because the rest of the data layer has not moved.
+var dataProvider = builder.Services.AddConfRegData(builder.Configuration);
 builder.Services.AddSingleton<IClientInfo, HttpContextClientInfo>();
 builder.Services.AddSingleton<IAppPaths>(_ => new DirectoryAppPaths(AppContext.BaseDirectory));
 builder.Services.AddSingleton<ISessionStore, SharedSessionStore>();

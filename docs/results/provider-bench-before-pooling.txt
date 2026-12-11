@@ -1,0 +1,13 @@
+duration=15s warmup=5s repeats=3 connections=8 (providers alternate per repeat)
+EfCore   /Admin?format=json         run=1 RESULT rps=528.7 requests=7955 seconds=15.0 wrk_errors=0 non200=0 p50=14.01 p95=26.70 p99=34.45 max=118.26 codes=-
+EfCore   /Talks?format=json         run=1 RESULT rps=1312.4 requests=19727 seconds=15.0 wrk_errors=0 non200=0 p50=5.82 p95=9.42 p99=11.69 max=19.73 codes=-
+Ef6      /Admin?format=json         run=1 RESULT rps=598.8 requests=9000 seconds=15.0 wrk_errors=0 non200=0 p50=12.33 p95=23.67 p99=29.79 max=41.38 codes=-
+Ef6      /Talks?format=json         run=1 RESULT rps=1469.8 requests=22108 seconds=15.0 wrk_errors=0 non200=0 p50=5.17 p95=8.63 p99=11.26 max=47.07 codes=-
+EfCore   /Admin?format=json         run=2 RESULT rps=486.7 requests=7321 seconds=15.0 wrk_errors=0 non200=0 p50=15.55 p95=27.14 p99=34.22 max=114.17 codes=-
+EfCore   /Talks?format=json         run=2 RESULT rps=1137.0 requests=17082 seconds=15.0 wrk_errors=0 non200=0 p50=6.71 p95=11.05 p99=13.64 max=24.48 codes=-
+Ef6      /Admin?format=json         run=2 RESULT rps=597.3 requests=8988 seconds=15.0 wrk_errors=0 non200=0 p50=12.20 p95=24.43 p99=32.36 max=54.52 codes=-
+Ef6      /Talks?format=json         run=2 RESULT rps=1300.3 requests=19554 seconds=15.0 wrk_errors=0 non200=0 p50=5.87 p95=9.66 p99=11.88 max=26.65 codes=-
+EfCore   /Admin?format=json         run=3 RESULT rps=419.3 requests=6307 seconds=15.0 wrk_errors=0 non200=0 p50=18.02 p95=32.42 p99=41.12 max=147.19 codes=-
+EfCore   /Talks?format=json         run=3 RESULT rps=1191.4 requests=17907 seconds=15.0 wrk_errors=0 non200=0 p50=6.39 p95=10.54 p99=12.98 max=21.93 codes=-
+Ef6      /Admin?format=json         run=3 RESULT rps=513.4 requests=7726 seconds=15.0 wrk_errors=0 non200=0 p50=14.43 p95=28.35 p99=37.50 max=56.92 codes=-
+Ef6      /Talks?format=json         run=3 RESULT rps=1309.5 requests=19701 seconds=15.0 wrk_errors=0 non200=0 p50=5.82 p95=9.62 p99=12.04 max=21.12 codes=-

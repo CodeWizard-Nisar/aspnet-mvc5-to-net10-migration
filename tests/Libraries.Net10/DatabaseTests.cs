@@ -21,15 +21,14 @@ public class DatabaseTests
     {
         var prices = new SettingsService(_f.Db, _f.Settings);
         var gateway = new PaymentGateway(_f.Settings, new StaticClientInfo(ip), new DirectoryAppPaths(_f.TempDir));
-        return (new RegistrationService(_f.Db, _f.Settings, prices, gateway), new WizardSession(new DictionarySessionStore()), prices);
+        return (new RegistrationService(_f.Db, _f.Settings, prices, gateway, _f.Ef6Talks), new WizardSession(new DictionarySessionStore()), prices);
     }
 
     private List<Talk> TwoFreeNonOverlappingTalks()
     {
-        using var ctx = _f.Db.Create();
-        var seats = Services().Reg.SeatsTaken(ctx);
+        var seats = _f.Ef6Talks.SeatsTaken();
         var picked = new List<Talk>();
-        foreach (var t in ctx.Talks.OrderBy(t => t.StartsUtc).ThenBy(t => t.Id).ToList())
+        foreach (var t in _f.Ef6Talks.All())
             if (TalkRules.Remaining(t, seats) > 5 && picked.All(p => !TalkRules.Overlaps(p, t))) { picked.Add(t); if (picked.Count == 2) break; }
         return picked;
     }
@@ -97,7 +96,7 @@ public class DatabaseTests
             var state = Start("rules@example.org", TicketType.Standard);
             Assert.Contains(reg.PlaceHold(state, new[] { pair.a.Id, pair.b.Id }), e => e.Contains("overlap"));
 
-            var seats = reg.SeatsTaken(ctx);
+            var seats = reg.SeatsTaken();
             var full = all.First(t => TalkRules.Remaining(t, seats) <= 0);
             Assert.Contains(reg.PlaceHold(state, new[] { full.Id }), e => e.EndsWith("is full."));
         }
@@ -114,7 +113,7 @@ public class DatabaseTests
         var state = Start("abandon@example.org", TicketType.Standard);
         reg.PlaceHold(state, new[] { talk.Id });
         int heldBefore, heldAfter;
-        using (var ctx = _f.Db.Create()) heldBefore = reg.SeatsTaken(ctx)[talk.Id];
+        heldBefore = reg.SeatsTaken()[talk.Id];
 
         Assert.Equal(0, expiry.ExpireUnpaid()); // fresh: untouched
 
@@ -124,7 +123,7 @@ public class DatabaseTests
 
         using (var ctx = _f.Db.Create())
         {
-            heldAfter = reg.SeatsTaken(ctx)[talk.Id];
+            heldAfter = reg.SeatsTaken()[talk.Id];
             Assert.Equal(RegistrationStatus.Expired, ctx.Registrations.Find(state.RegistrationId.Value).Status);
         }
         Assert.Equal(heldBefore - 1, heldAfter);

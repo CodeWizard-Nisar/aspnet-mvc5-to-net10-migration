@@ -27,6 +27,8 @@ export ConfReg__ConnectionString
 : "${ConfReg__RemoteAppApiKey:=deadbeefdeadbeefdeadbeefdeadbeef}"
 export ConfReg__RemoteAppApiKey
 export Auth__AcceptLegacySession="${AUTH_ACCEPT_LEGACY_SESSION:-false}"
+# Phase 7: which ORM serves the Talks + Registrations bounded context on the .NET 10 hosts. EfCore | Ef6.
+export Data__Provider="${DATA_PROVIDER:-EfCore}"
 # Modern.Web needs the LEGACY crypto key too: admin rows written before Phase 3 are AES ciphertext, and whichever app
 # serves the login has to verify one of those once before it can re-hash it with BCrypt. Demo values; see config/secrets.config.example.
 : "${ConfReg__LegacyCryptoKey:=Y29uZnJlZy1kZW1vLWtleS1OT1QtQS1TRUNSRVQtMDA=}"
@@ -51,7 +53,7 @@ nohup dotnet "$ROOT/src/Gateway/bin/$CONFIG/net10.0/ConfReg.Gateway.dll" > "$LOG
 
 for i in $(seq 1 40); do
   if curl -fs http://localhost:5100/health/live >/dev/null && curl -fs http://localhost:5000/gateway/health >/dev/null; then
-    echo "Modern.Web  http://localhost:5100"
+    echo "Modern.Web  http://localhost:5100 (data provider: $Data__Provider)"
     echo "Gateway     http://localhost:5000   (routes: /gateway/routes)"
     curl -s http://localhost:5000/gateway/routes; echo
     exit 0

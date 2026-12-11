@@ -13,12 +13,12 @@ namespace ConfReg.Data.Services
     {
         public const int WarningPercent = 80; // same threshold as the admin dashboard
 
-        private readonly IConfRegContextFactory _db;
+        private readonly ITalkStore _talks;
         private readonly IAppPaths _paths;
 
-        public CapacityReportService(IConfRegContextFactory db, IAppPaths paths)
+        public CapacityReportService(ITalkStore talks, IAppPaths paths)
         {
-            _db = db;
+            _talks = talks;
             _paths = paths;
         }
 
@@ -27,10 +27,9 @@ namespace ConfReg.Data.Services
         {
             var sb = new StringBuilder();
             sb.AppendLine("TalkId,Title,Track,Room,StartsUtc,Capacity,Taken,Remaining,PercentFull,Warning");
-            using (var ctx = _db.Create())
             {
-                var seats = SeatCounts.For(ctx);
-                foreach (var t in ctx.Talks.OrderBy(t => t.StartsUtc).ThenBy(t => t.Id).ToList())
+                var seats = _talks.SeatsTaken();
+                foreach (var t in _talks.All())
                 {
                     int taken = seats.ContainsKey(t.Id) ? seats[t.Id] : 0;
                     int percent = t.Capacity == 0 ? 100 : (int)Math.Round(100.0 * taken / t.Capacity);

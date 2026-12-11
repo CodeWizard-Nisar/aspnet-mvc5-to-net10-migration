@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Prints the SQL each ORM generates for the same query, so docs/07-efcore.md quotes real output rather than a
+       recollection of it. EF6 exposes it through ToString on the IQueryable; EF Core through ToQueryString. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>ConfReg.SqlDump</AssemblyName>
+    <RootNamespace>ConfReg.SqlDump</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Shared.Data.EfCore\Shared.Data.EfCore.csproj" />
+  </ItemGroup>
+</Project>

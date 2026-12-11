@@ -125,7 +125,7 @@ public class JobServiceTests
     public void The_capacity_report_lists_every_talk_and_flags_those_over_80_percent()
     {
         string dir = Path.Combine(Path.GetTempPath(), "confreg-report-" + Guid.NewGuid().ToString("N"));
-        var svc = new CapacityReportService(_f.Db, new DirectoryAppPaths(dir));
+        var svc = new CapacityReportService(_f.Ef6Talks, new DirectoryAppPaths(dir));
 
         string path = svc.WriteReport(new DateTime(2026, 11, 24, 2, 0, 0, DateTimeKind.Utc));
         Assert.Equal("capacity-20261124.csv", Path.GetFileName(path));

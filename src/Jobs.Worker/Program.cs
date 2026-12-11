@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ConfReg.Data;
 using ConfReg.Data.Configuration;
+using ConfReg.Data.EfCore;
 using ConfReg.Data.Infrastructure;
 using ConfReg.Data.Services;
 using ConfReg.Domain.Abstractions;
@@ -65,7 +66,9 @@ builder.Services.Configure<JobsOptions>(builder.Configuration.GetSection(JobsOpt
 Database.SetInitializer<ConfRegContext>(null);
 
 builder.Services.AddSingleton<ISettings>(sp => new ConfRegSettings(sp.GetRequiredService<IOptions<ConfRegOptions>>().Value));
-builder.Services.AddSingleton<IConfRegContextFactory, ConfRegContextFactory>();
+// Phase 7: the nightly capacity report reads the Talks bounded context, so the worker picks a provider the same way
+// Modern.Web does (Data:Provider). The expiry and confirmation jobs are registration WRITES and stay on EF6.
+var dataProvider = builder.Services.AddConfRegData(builder.Configuration);
 builder.Services.AddSingleton<IAppPaths>(_ => new DirectoryAppPaths(AppContext.BaseDirectory));
 builder.Services.AddSingleton<IEmailSender, FileEmailSender>();
 builder.Services.AddSingleton<ExpiryService>();
@@ -151,6 +154,7 @@ app.MapHealthChecks("/health", new()
 
 try
 {
+    Log.Information("Data provider for the Talks bounded context: {DataProvider}", dataProvider);
     Log.Information("ConfReg.Jobs.Worker starting. Schedules: expire={Expire} emails={Emails} report={Report} (UTC)",
         jobs.ExpireCron, jobs.ConfirmationEmailCron, jobs.CapacityReportCron);
     app.Run();

@@ -99,7 +99,7 @@ points at the caller, not here. **Fixed in Phase 3.**
 ### 10. No tests
 Intentional. **Phase 2 fixes this before anything else is touched.**
 
-## Status after Phase 5
+## Status after Phase 7
 
 | # | Problem | Status |
 |---|---|---|
@@ -114,7 +114,8 @@ Intentional. **Phase 2 fixes this before anything else is touched.**
 | 9 | Connection never closed | **Fixed** (regression test) |
 | 10 | No tests | **Fixed** in Phase 2 |
 
-Details in [03-libraries.md](03-libraries.md), [04-jobs.md](04-jobs.md) and [05-strangler.md](05-strangler.md).
+Details in [03-libraries.md](03-libraries.md), [04-jobs.md](04-jobs.md), [05-strangler.md](05-strangler.md) and
+[07-efcore.md](07-efcore.md).
 
 Of the unplanned problems below, Phase 5 fixed **E2** (stale session entity overwriting the row) and **E4** (open
 redirect), and **E6** is now a tested contract rather than an accident (`LegacyJson`). E3 is fixed on the modern side

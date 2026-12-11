@@ -22,7 +22,7 @@
     <PackageReference Include="Quartz.Extensions.Hosting" Version="4.8.1" />
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.15" />
-    <ProjectReference Include="..\Shared.Data\Shared.Data.csproj" />
+    <ProjectReference Include="..\Shared.Data.EfCore\Shared.Data.EfCore.csproj" />
   </ItemGroup>
 
 </Project>

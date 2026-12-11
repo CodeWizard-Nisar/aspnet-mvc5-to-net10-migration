@@ -158,7 +158,7 @@ namespace ConfReg.Legacy.Controllers
             var selected = new HashSet<int>(selectedIds);
             using (var ctx = _db.Create())
             {
-                var seats = _registrations.SeatsTaken(ctx);
+                var seats = _registrations.SeatsTaken();
                 var talks = ctx.Talks.OrderBy(t => t.StartsUtc).ThenBy(t => t.Id).ToList();
                 return new Step3Form
                 {

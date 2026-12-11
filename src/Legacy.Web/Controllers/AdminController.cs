@@ -35,7 +35,7 @@ namespace ConfReg.Legacy.Controllers
             using (var ctx = _db.Create())
             {
                 var paid = ctx.Registrations.Where(r => r.Status == RegistrationStatus.Paid);
-                var seats = _registrations.SeatsTaken(ctx);
+                var seats = _registrations.SeatsTaken();
 
                 var model = new DashboardModel
                 {

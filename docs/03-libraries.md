@@ -78,6 +78,9 @@ lazy loading and SQL generation. When a characterization test then fails you can
 codebase leans on exactly the EF6 behaviours that differ most (lazy-loaded navigation properties on proxies, re-`Attach`
 of detached entities in `RegistrationService.Pay`, `Include("...")` strings). So: runtime first, with every test green,
 ORM later and bounded to one context (Phase 7), where the generated SQL can be compared before and after.
+**Outcome:** that is exactly what happened, and the sequencing paid off in an unexpected way - because the runtime had
+already moved, the ORM boundary was decided by which code paths were already on .NET 10 rather than by guesswork. See
+[07-efcore.md](07-efcore.md).
 
 ## Things this phase found that were not obvious
 
