@@ -131,6 +131,9 @@ all-legacy app, against a half-migrated admin portal, and against the fully migr
 
 ## Trade-offs
 
-EF6 kept through the migration. IIS on Windows rather than containers.
-Front end left alone. Reasoning for each in
-[docs/08-tradeoffs.md](docs/08-tradeoffs.md).
+EF6 kept through the migration, and the ORM moved last. The legacy app left on IIS rather than containerised. The front
+end and the JSON wire format frozen so the snapshots stayed meaningful. Shared session bought at ~13 ms a request.
+Security fixed in the old app as well as the new one.
+
+Each decision, the conditions under which I would decide the other way, the problems still open, the demo shortcuts that
+must not be copied, and the one decision I would reverse: [docs/08-tradeoffs.md](docs/08-tradeoffs.md).
