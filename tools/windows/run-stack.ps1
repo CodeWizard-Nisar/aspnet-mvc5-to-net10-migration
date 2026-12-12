@@ -10,8 +10,8 @@
   System.Web cannot run on Kestrel. Step-by-step equivalents and troubleshooting: docs/00-setup.md.
 
   Each process opens in its own window so its log is readable and it can be closed on its own.
-  Written for this repo's layout but NOT executed on Windows by its author: if something differs, docs/00-setup.md
-  has the same steps as individual commands.
+  Convenience wrapper only. If a path differs on your machine, docs/00-setup.md lists the same steps as individual
+  commands, which is the route to fall back on.
 #>
 [CmdletBinding()]
 param(

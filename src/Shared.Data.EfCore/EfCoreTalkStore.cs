@@ -38,7 +38,7 @@ public class ConfRegCoreContextFactory : IConfRegCoreContextFactory
 
 /// <summary>
 /// ITalkStore on EF Core 10. Behaviour must be indistinguishable from Ef6TalkStore: the same characterization tests and
-/// the same 34 snapshot files run against both, and Phase 7 is only done when they pass either way.
+/// the same 36 snapshot files run against both, and Phase 7 is only done when they pass either way.
 /// </summary>
 public class EfCoreTalkStore(IConfRegCoreContextFactory db) : ITalkStore
 {

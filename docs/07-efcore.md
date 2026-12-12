@@ -166,7 +166,7 @@ implementations against the same database and assert the results are equal: the 
 the registrations list for four status filters, the detail query across all three `Include`s, add/update/delete through
 each ORM while the *other* one observes the write, and the boundary guard refusing a forbidden write.
 
-That the same 34 snapshot files pass under both providers is the phase's actual claim: **the ORM changed and nothing on
+That the same 36 snapshot files pass under both providers is the phase's actual claim: **the ORM changed and nothing on
 the wire did.**
 
 ## Also fixed in this phase

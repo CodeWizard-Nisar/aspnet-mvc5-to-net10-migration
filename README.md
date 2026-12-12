@@ -126,7 +126,7 @@ dotnet test tests/Jobs.Worker.Tests   # the Worker hosted in-process
 CONFREG_BASE_URL=http://localhost:5000 dotnet test tests/Characterization
 ```
 
-The characterization suite is the one that matters: the same 101 tests and the same 34 snapshot files pass against the
+The characterization suite is the one that matters: the same 101 tests and the same 36 snapshot files pass against the
 all-legacy app, against a half-migrated admin portal, and against the fully migrated one.
 
 ## Trade-offs

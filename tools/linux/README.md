@@ -19,7 +19,7 @@ Useful variables: `MIGRATION_PAGES='Talks=Modern;Dashboard=Legacy'` moves indivi
 
 ## The Mono shims, and exactly what they change
 
-`Microsoft.AspNetCore.SystemWebAdapters.FrameworkServices` (the real package, used unmodified on Windows) calls four
+`Microsoft.AspNetCore.SystemWebAdapters.FrameworkServices` (used unmodified on Windows) calls four
 `System.Web` members that exist on .NET Framework under IIS but **not in Mono's reimplementation**:
 
 | Member | Why it is missing | Stand-in |

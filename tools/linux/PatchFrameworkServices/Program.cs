@@ -13,7 +13,6 @@ using var shimAsm = AssemblyDefinition.ReadAssembly(shimPath, new ReaderParamete
 var shimType = shimAsm.MainModule.GetType("ConfReg.MonoShims.HostingShim");
 
 int total = 0;
-var il = (Mono.Cecil.Cil.ILProcessor?)null;
 foreach (var file in Directory.GetFiles(bin, "Microsoft.AspNetCore.SystemWebAdapters*.dll"))
 {
     var asm = AssemblyDefinition.ReadAssembly(file, new ReaderParameters { ReadWrite = true, AssemblyResolver = resolver });

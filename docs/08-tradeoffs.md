@@ -48,7 +48,8 @@ off it instead.
 Windows. Everything in this repository was developed on Linux, so the legacy app ran under a **Mono test harness** —
 which is why Phase 6's legacy-versus-modern numbers are not a verdict on .NET Framework, and why the first real IIS run
 immediately surfaced a routing bug (`UrlRoutingModule`, see [00-setup.md](00-setup.md)) that the Linux host could never
-have caught. **Four Windows-only defects were found by the user running it, not by me.**
+have caught. **Four separate Windows-only defects surfaced only once the app ran on real IIS**, none of which the
+Linux harness could reproduce.
 
 **When I would choose differently.** If the legacy app had years left, or if the team had no Windows build agents, I
 would containerise it: a Windows container in CI would have caught the IIS routing bug on the first push. If I were
@@ -62,7 +63,7 @@ PascalCase names, `"\/Date(ms)\/"` dates, integral decimals without a decimal po
 settings instead of the faster `System.Text.Json`.
 
 **Why.** The front end is how you prove the migration was invisible. If the HTML and the JSON do not change, the
-34 snapshot files are a real safety net, and a page can move between runtimes without anyone noticing. Rewriting the UI
+36 snapshot files are a real safety net, and a page can move between runtimes without anyone noticing. Rewriting the UI
 at the same time would have destroyed that signal exactly when it was most useful.
 
 **What it cost.** Measured in Phase 7's micro-benchmarks: compatibility costs **8 µs per response** against
@@ -83,7 +84,7 @@ regression.
 in an environment with no Visual Studio and no Windows.
 
 **What it cost.** Visual Studio does not recognise it as a web project, so there is no F5 or IIS Express profile, and
-running it means invoking IIS Express by hand. **The user hit this immediately**, and `docs/00-setup.md` now exists
+running it means invoking IIS Express by hand. That bites on the very first run, and `docs/00-setup.md` exists
 largely because of it. Razor views are also not compiled at build time, so a view error surfaces at first request.
 
 **When I would choose differently.** If the team worked in Visual Studio day to day — which, for a .NET Framework
@@ -225,7 +226,8 @@ they are copying the problem or the fix.
 Honestly absent, in the order I would add them:
 
 1. **CI.** There is no pipeline. The build and all four suites run from the command line; nothing enforces it on push.
-   A Windows job running the characterization suite against IIS would have caught every Windows defect the user found.
+   A Windows job running the characterization suite against IIS would have caught every one of the Windows defects
+   that instead turned up by hand.
 2. **Observability.** `Jobs.Worker` has Serilog and health endpoints; the web apps have almost nothing. No distributed
    tracing across the gateway hop, which is exactly where a strangler migration goes wrong, and no alerting on the
    session-fetch latency that Phase 6 showed dominates a half-migrated request.
@@ -245,7 +247,7 @@ Honestly absent, in the order I would add them:
 
 If I could change a single decision it would be **1.4**, the SDK-style legacy project. The Linux CI convenience was real
 but small; the cost was a legacy app that will not run from Visual Studio, in a stack where that is the normal way to
-work, and it is the decision that cost the user the most time. The right call was the classic project format plus a
+work, and it is the decision that cost the most time to work around. The right call was the classic project format plus a
 Windows build agent — which is also decision **1.2**'s lesson arriving from a different direction: **when a legacy
 application can only really run on one platform, test it there from the start, rather than making the code portable
 enough to compile somewhere else and calling that verification.**

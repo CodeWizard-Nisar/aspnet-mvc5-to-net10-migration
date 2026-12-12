@@ -204,7 +204,7 @@ migration pages move one at a time; securing only the migrated ones would leave 
 "secured" the same decision. `Legacy.Web/Infrastructure/AdminAuthorizeFilter.cs` is a global filter with
 `[AllowAnonymous]` on the public controllers, which is why every topology below behaves the same.
 
-The other 96 tests, and **all 34 snapshot files, are unchanged**. That is the claim of this phase: the admin portal runs
+The other 96 tests, and **all 36 snapshot files, are unchanged**. That is the claim of this phase: the admin portal runs
 on a different runtime, a different web framework and a different serializer, and the bytes on the wire are the same.
 
 ## Problems this phase hit
@@ -242,7 +242,7 @@ Eight things went wrong. Six were my own mistakes; two are defects in other peop
 ## What was actually observed
 
 The whole stack on one machine: `tools/linux/host-stack.sh` (gateway :5000, Legacy :5080, Modern :5100).
-The characterization suite was run **unchanged** against three topologies, all 101 tests, same 34 snapshot files:
+The characterization suite was run **unchanged** against three topologies, all 101 tests, same 36 snapshot files:
 
 | Topology | `Migration:Pages` | Result |
 |---|---|---|
