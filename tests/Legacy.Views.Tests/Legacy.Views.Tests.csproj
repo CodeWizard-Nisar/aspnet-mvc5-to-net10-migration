@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Parses every Razor view in Legacy.Web with the real MVC 5 Razor parser and fails on a syntax error.
+    This exists to replace something the project format gave up: a classic ASP.NET web project can compile its views at
+    build time, an SDK-style one cannot, so a broken view would otherwise surface as a yellow screen on first request.
+    Runs on any OS in under a second and needs no database, IIS or Mono.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Legacy.Views.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <NoWarn>NU1701</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.0.2" />
+    <!-- The same Razor engine MVC 5 uses at runtime, so a view that parses here parses under IIS. -->
+    <PackageReference Include="Microsoft.AspNet.Razor" Version="3.2.9" />
+    <!-- Razor 3 generates code through CodeDom, which is not in the box on .NET 10. -->
+    <PackageReference Include="System.CodeDom" Version="10.0.0" />
+  </ItemGroup>
+
+</Project>

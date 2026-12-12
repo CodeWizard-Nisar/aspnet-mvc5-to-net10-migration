@@ -128,6 +128,31 @@ Get-Process | Where-Object { $_.ProcessName -like 'ConfReg*' } | Stop-Process -F
 IIS Express does not need stopping for a rebuild: ASP.NET shadow-copies assemblies, so it does not lock
 `src\Legacy.Web\bin`.
 
+## Working on Legacy.Web in Visual Studio
+
+Opening `ConfReg.sln` gives you all the .NET 10 projects normally. `Legacy.Web` is an SDK-style project, so Visual
+Studio does not offer it an F5 / IIS Express profile (see the comment at the top of `src/Legacy.Web/Legacy.Web.csproj`
+for why it is that way). The workflow instead:
+
+1. Start it under IIS Express, by script or by hand:
+
+```powershell
+.\tools\windows\run-stack.ps1
+```
+
+2. To debug, attach to it: in Visual Studio, **Debug → Attach to Process**, pick `iisexpress.exe`, and set
+   *Attach to* = *Managed (.NET Framework) code*. Breakpoints in controllers and in the shared libraries then work
+   normally, because the build produces PDBs.
+
+3. Razor views are compiled by IIS at first request, so a view typo would normally surface as a yellow screen. It does
+   not have to wait that long:
+
+```powershell
+dotnet test tests\Legacy.Views.Tests
+```
+
+   That parses every `.cshtml` with the same Razor engine MVC 5 uses and names the file and line of any syntax error.
+
 ## IIS troubleshooting
 
 ### `HTTP 403.14 - Forbidden` on `/`, or `HTTP 404.0` on `/Home/Index`, with `Handler: StaticFile`

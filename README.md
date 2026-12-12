@@ -120,6 +120,7 @@ On Linux or macOS the .NET 10 projects run normally; `Legacy.Web` needs Windows,
 ## Tests
 
 ```bash
+dotnet test tests/Legacy.Views.Tests  # every legacy Razor view parses (no infrastructure)
 dotnet test tests/Strangler.Tests     # JSON wire format + migration routing table (no infrastructure)
 dotnet test tests/Libraries.Net10     # the shared libraries on .NET 10, real SQL Server
 dotnet test tests/Jobs.Worker.Tests   # the Worker hosted in-process
@@ -136,4 +137,4 @@ end and the JSON wire format frozen so the snapshots stayed meaningful. Shared s
 Security fixed in the old app as well as the new one.
 
 Each decision, the conditions under which I would decide the other way, the problems still open, the demo shortcuts that
-must not be copied, and the one decision I would reverse: [docs/08-tradeoffs.md](docs/08-tradeoffs.md).
+must not be copied, and the decision I expected to reverse and did not: [docs/08-tradeoffs.md](docs/08-tradeoffs.md).

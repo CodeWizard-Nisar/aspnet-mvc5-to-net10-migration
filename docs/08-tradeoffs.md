@@ -87,9 +87,25 @@ in an environment with no Visual Studio and no Windows.
 running it means invoking IIS Express by hand. That bites on the very first run, and `docs/00-setup.md` exists
 largely because of it. Razor views are also not compiled at build time, so a view error surfaces at first request.
 
-**When I would choose differently.** If the team worked in Visual Studio day to day — which, for a .NET Framework
-codebase, most do — I would keep the classic project format and accept a Windows-only build, or carry both project files.
-The CI convenience was worth less than the developer-experience cost, and I would reverse this one.
+**Revisited, and the conclusion changed.** An earlier version of this document said the CI convenience was worth less
+than the developer-experience cost and that I would reverse this one. Examining what reversal would actually cost
+changed the answer: a classic-format project **cannot be built by `dotnet build` at all** — it needs MSBuild with
+Visual Studio's web targets. `tools/linux/host-legacy.sh` builds this project to host it on Mono, and the 101-test
+characterization suite runs against that host. Converting would therefore make the repository's main safety net
+unrunnable on anything except a Windows machine with Visual Studio installed, including in CI.
+
+So the format stays, and the two costs were closed directly instead:
+
+- **Views:** `tests/Legacy.Views.Tests` parses every `.cshtml` with the same Razor engine MVC 5 uses, naming the file
+  and line of any syntax error. That is the protection build-time view compilation would have given, on any OS, in
+  under a second.
+- **Running and debugging:** documented in [00-setup.md](00-setup.md) — start it under IIS Express, then
+  *Debug → Attach to Process*. Breakpoints work; what is missing is the F5 button, not the ability to debug.
+
+**When I would still choose differently.** If the team never built outside Visual Studio on Windows, the classic format
+would be the better fit and nothing of value would be lost. And if F5 specifically mattered, a second classic-format
+project file beside this one would provide it — at the price of two file lists to keep in step, which is a real
+maintenance trap for one application.
 
 ### 1.5 Shared session via `SystemWebAdapters`, read-only and per endpoint
 
@@ -243,11 +259,16 @@ Honestly absent, in the order I would add them:
 
 ---
 
-## The one I would reverse
+## The one I expected to reverse, and did not
 
-If I could change a single decision it would be **1.4**, the SDK-style legacy project. The Linux CI convenience was real
-but small; the cost was a legacy app that will not run from Visual Studio, in a stack where that is the normal way to
-work, and it is the decision that cost the most time to work around. The right call was the classic project format plus a
-Windows build agent — which is also decision **1.2**'s lesson arriving from a different direction: **when a legacy
-application can only really run on one platform, test it there from the start, rather than making the code portable
-enough to compile somewhere else and calling that verification.**
+Section 1.4, the SDK-style legacy project, was listed here as the decision I would undo. Costing the reversal properly
+changed the conclusion: the classic project format cannot be built by `dotnet build`, so switching would have taken the
+characterization suite — the thing the whole repository is built around — off every machine without Visual Studio,
+including CI. The format stayed and its two costs were closed directly instead (a Razor parse test, and a documented
+attach-to-process workflow).
+
+The general lesson is the one decision **1.2** arrives at from another direction: **when an application can only really
+run on one platform, test it there from the start, rather than making the code portable enough to compile somewhere
+else and calling that verification.** Four Windows-only defects got through because compiling on Linux was treated as
+evidence that it worked. The fix for that is a Windows CI job, not a different project file — which is why CI is first
+on the list in section 5 and not last.

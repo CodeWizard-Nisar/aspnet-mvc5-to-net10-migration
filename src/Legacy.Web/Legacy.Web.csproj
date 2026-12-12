@@ -3,11 +3,24 @@
   <!--
     ASP.NET MVC 5 on .NET Framework 4.8.
 
-    Honest note on the project format: classic System.Web apps normally use the old, verbose
-    .csproj (ProjectTypeGuids, Web Application targets). This one is SDK-style so it builds from
-    the command line and on Linux CI with `dotnet build`. It builds a normal MVC 5 assembly; to
-    run under IIS / IIS Express, publish the output (bin\, Views\, Web.config, Global.asax) as a site.
-    Razor views are compiled by IIS at first request, NOT at build time.
+    PROJECT FORMAT: this is SDK-style, where a classic System.Web app would normally use the old verbose format
+    (ProjectTypeGuids plus the Web Application targets). That is a deliberate trade-off, and it was re-examined rather
+    than assumed:
+
+      What it buys    `dotnet build` works, so this project compiles on Linux and in CI like every other project here.
+                      tools/linux/host-legacy.sh depends on it, and so does the 101-test characterization suite: a
+                      classic-format project cannot be built by `dotnet build` at all, so converting would make the
+                      repository's main safety net unrunnable anywhere except a Windows machine with Visual Studio.
+
+      What it costs   Visual Studio does not treat it as a web project, so there is no F5 / IIS Express profile, and
+                      Razor views are compiled by IIS at first request instead of at build time.
+
+      How the costs   Running it: tools/windows/run-stack.ps1, or the explicit iisexpress command in docs/00-setup.md.
+      are covered     Debugging it: start it under IIS Express, then Debug > Attach to Process in Visual Studio.
+                      Broken views: tests/Legacy.Views.Tests parses every .cshtml with the real MVC 5 Razor parser, so
+                      a view error fails a test run on any OS rather than waiting for someone to open the page.
+
+    To run under IIS or IIS Express, point it at this folder: bin\, Views\, Web.config and Global.asax are the site.
   -->
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>

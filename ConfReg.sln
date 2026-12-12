@@ -49,6 +49,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MonoShims", "tools\linux\Mo
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PatchFrameworkServices", "tools\linux\PatchFrameworkServices\PatchFrameworkServices.csproj", "{80B0080E-335D-4FEA-99BE-FA8669F1CCED}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Legacy.Views.Tests", "tests\Legacy.Views.Tests\Legacy.Views.Tests.csproj", "{2249B728-445A-4F72-A028-ADE711411DAD}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -275,6 +277,18 @@ Global
 		{80B0080E-335D-4FEA-99BE-FA8669F1CCED}.Release|x64.Build.0 = Release|Any CPU
 		{80B0080E-335D-4FEA-99BE-FA8669F1CCED}.Release|x86.ActiveCfg = Release|Any CPU
 		{80B0080E-335D-4FEA-99BE-FA8669F1CCED}.Release|x86.Build.0 = Release|Any CPU
+		{2249B728-445A-4F72-A028-ADE711411DAD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2249B728-445A-4F72-A028-ADE711411DAD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2249B728-445A-4F72-A028-ADE711411DAD}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{2249B728-445A-4F72-A028-ADE711411DAD}.Debug|x64.Build.0 = Debug|Any CPU
+		{2249B728-445A-4F72-A028-ADE711411DAD}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{2249B728-445A-4F72-A028-ADE711411DAD}.Debug|x86.Build.0 = Debug|Any CPU
+		{2249B728-445A-4F72-A028-ADE711411DAD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2249B728-445A-4F72-A028-ADE711411DAD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2249B728-445A-4F72-A028-ADE711411DAD}.Release|x64.ActiveCfg = Release|Any CPU
+		{2249B728-445A-4F72-A028-ADE711411DAD}.Release|x64.Build.0 = Release|Any CPU
+		{2249B728-445A-4F72-A028-ADE711411DAD}.Release|x86.ActiveCfg = Release|Any CPU
+		{2249B728-445A-4F72-A028-ADE711411DAD}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -300,5 +314,6 @@ Global
 		{4AC93734-5A43-8D6D-5AF8-F411454601CD} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 		{B2CE336C-F2D2-4DAC-B3B1-BF963E8B9C8D} = {4AC93734-5A43-8D6D-5AF8-F411454601CD}
 		{80B0080E-335D-4FEA-99BE-FA8669F1CCED} = {4AC93734-5A43-8D6D-5AF8-F411454601CD}
+		{2249B728-445A-4F72-A028-ADE711411DAD} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal
