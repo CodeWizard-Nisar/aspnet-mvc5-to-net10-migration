@@ -91,6 +91,30 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'The stack did not start.' }
           dotnet test tests\Characterization -c Release --no-build
 
+      # Runs only when the suite failed. Modern.Web reports the status it got from the session endpoint but not the
+      # body, and ASP.NET's error page is the only place the legacy exception appears, so it is fetched here directly.
+      # The endpoint and header names are the adapters' defaults; the key is the demo value in this workflow's env.
+      - name: The legacy session endpoint, directly (on failure)
+        if: failure()
+        continue-on-error: true
+        run: |
+          foreach ($url in @('http://localhost:5080/systemweb-adapters/session', 'http://localhost:5080/Home/Index')) {
+            Write-Host "::group::$url"
+            try {
+              $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 10 -Headers @{
+                     'X-SystemWebAdapters-RemoteAppAuthentication' = $env:ConfReg__RemoteAppApiKey }
+              Write-Host "HTTP $($r.StatusCode)"
+              Write-Host ($r.Content.Substring(0, [Math]::Min(600, $r.Content.Length)))
+            } catch {
+              Write-Host "HTTP $([int]$_.Exception.Response.StatusCode)"
+              $body = if ($_.ErrorDetails) { $_.ErrorDetails.Message } else { '(no body)' }
+              $text = ($body -replace '(?s)<style.*?</style>', '' -replace '<[^>]+>', ' ')
+              $text = ($text -split '\r?\n' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) -join "`n"
+              Write-Host ($text.Substring(0, [Math]::Min(1500, $text.Length)))
+            }
+            Write-Host "::endgroup::"
+          }
+
       - name: Application logs (on failure)
         if: failure()
         run: |
