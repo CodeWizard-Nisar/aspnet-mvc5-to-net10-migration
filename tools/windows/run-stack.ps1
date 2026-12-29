@@ -137,7 +137,16 @@ if (-not $SkipLegacy) {
     # The path is quoted explicitly: Start-Process does not quote -ArgumentList entries, and the repository path may
     # contain a space.
     $sitePath = Join-Path $root 'src\Legacy.Web'
-    Start-Process -FilePath $IisExpress -ArgumentList @("/path:`"$sitePath`"", '/port:5080')
+    $iisArgs = @("/path:`"$sitePath`"", '/port:5080')
+    if ($LogToFile) {
+      $logDir = Join-Path $env:TEMP 'confreg'
+      New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+      Start-Process -FilePath $IisExpress -ArgumentList $iisArgs `
+        -RedirectStandardOutput (Join-Path $logDir 'iisexpress.log') `
+        -RedirectStandardError  (Join-Path $logDir 'iisexpress.err.log')
+    } else {
+      Start-Process -FilePath $IisExpress -ArgumentList $iisArgs
+    }
   }
 }
 
@@ -154,7 +163,20 @@ Start-App (Join-Path $root 'src\Gateway') 'gateway'
 Step 'Waiting for the apps to answer'
 $modernUp  = Wait-Until 'http://localhost:5100/health/live'   'Modern.Web' 'src\Modern.Web'
 $gatewayUp = Wait-Until 'http://localhost:5000/gateway/health' 'Gateway'    'src\Gateway'
-if (-not ($modernUp -and $gatewayUp)) {
+
+# Legacy.Web is probed as well, through IIS Express directly. It was not, and the result was a script that announced
+# a healthy stack while the public wizard was dead: the gateway answered its own health endpoint, every page it
+# forwards to Legacy.Web returned 502, and the first sign of trouble was the test harness saying the application was
+# not answering - which pointed at the wrong app entirely.
+$legacyUp = $true
+if (-not $SkipLegacy) {
+  $legacyUp = Wait-Until 'http://localhost:5080/Home/Index' 'Legacy.Web (IIS Express)' 'src\Legacy.Web'
+  if (-not $legacyUp -and $LogToFile) {
+    Write-Warning "IIS Express output: $(Join-Path $env:TEMP 'confreg\iisexpress.log')"
+  }
+}
+
+if (-not ($modernUp -and $gatewayUp -and $legacyUp)) {
   # Exit non-zero so an automated caller fails at the point of the problem. Without this a build agent sails past a
   # dead stack and reports "nothing is answering" from the test step instead, which hides the real error.
   Write-Error 'The stack is not fully up; see the errors above and the logs in $env:TEMP\confreg.'

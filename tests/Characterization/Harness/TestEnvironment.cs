@@ -30,9 +30,36 @@ public static class TestEnvironment
         var custom = Environment.GetEnvironmentVariable("CONFREG_JOB_CMD");
         string template = !string.IsNullOrWhiteSpace(custom)
             ? custom
-            : "dotnet \"" + Path.Combine(RepoRoot, "src", "Jobs.Worker", "bin", "Debug", "net10.0", "ConfReg.Jobs.Worker.dll") + "\" --run-job {job}";
+            : "dotnet \"" + WorkerDll() + "\" --run-job {job}";
         var parts = template.Replace("{job}", job).Split(' ', 2);
         return (parts[0], parts.Length > 1 ? parts[1] : "");
+    }
+
+    /// <summary>
+    /// Finds the Worker's assembly without assuming a build configuration.
+    ///
+    /// This used to be hard-coded to bin/Debug, which works on a development machine that always has a Debug build
+    /// lying around and fails anywhere that builds only Release - which is what CI does. Every test that runs a
+    /// background job failed there, for a reason that had nothing to do with the application. The configuration this
+    /// test assembly was itself built in is tried first, then the other, and a clear error names both if neither is
+    /// present.
+    /// </summary>
+    private static string WorkerDll()
+    {
+        bool builtInRelease = AppContext.BaseDirectory
+            .Contains(Path.DirectorySeparatorChar + "Release" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+        string[] order = builtInRelease ? new[] { "Release", "Debug" } : new[] { "Debug", "Release" };
+
+        var candidates = order
+            .Select(c => Path.Combine(RepoRoot, "src", "Jobs.Worker", "bin", c, "net10.0", "ConfReg.Jobs.Worker.dll"))
+            .ToArray();
+
+        foreach (var candidate in candidates)
+            if (File.Exists(candidate)) return candidate;
+
+        throw new InvalidOperationException(
+            "The background-job runner was not found. Build it first (dotnet build src/Jobs.Worker), or set " +
+            "CONFREG_JOB_CMD. Looked for:" + Environment.NewLine + string.Join(Environment.NewLine, candidates));
     }
 
     public static string RepoRoot
