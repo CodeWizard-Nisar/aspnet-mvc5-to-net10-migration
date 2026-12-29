@@ -171,8 +171,19 @@ $gatewayUp = Wait-Until 'http://localhost:5000/gateway/health' 'Gateway'    'src
 $legacyUp = $true
 if (-not $SkipLegacy) {
   $legacyUp = Wait-Until 'http://localhost:5080/Home/Index' 'Legacy.Web (IIS Express)' 'src\Legacy.Web'
-  if (-not $legacyUp -and $LogToFile) {
-    Write-Warning "IIS Express output: $(Join-Path $env:TEMP 'confreg\iisexpress.log')"
+  if (-not $legacyUp) {
+    # Print what IIS Express said, here, rather than naming a file nobody will open. On an unattended agent that file
+    # is the only account of why the legacy half did not start, and it disappears with the machine.
+    foreach ($name in @('iisexpress.log', 'iisexpress.err.log')) {
+      $file = Join-Path $env:TEMP "confreg\$name"
+      if (Test-Path $file) {
+        $text = (Get-Content $file -Tail 40) -join [Environment]::NewLine
+        Write-Host "---- $name ----" -ForegroundColor Yellow
+        Write-Host $(if ([string]::IsNullOrWhiteSpace($text)) { '(empty: IIS Express wrote nothing and exited)' } else { $text })
+      }
+    }
+    $alive = Get-Process -Name 'iisexpress' -ErrorAction SilentlyContinue
+    Write-Host "iisexpress process running: $([bool]$alive)" -ForegroundColor Yellow
   }
 }
 

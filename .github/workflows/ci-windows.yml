@@ -89,7 +89,7 @@ jobs:
       - name: Application logs (on failure)
         if: failure()
         run: |
-          foreach ($log in @("$env:TEMP\confreg\modern.log", "$env:TEMP\confreg\modern.err.log", "$env:TEMP\confreg\gateway.log", "$env:TEMP\confreg\gateway.err.log")) {
+          foreach ($log in @("$env:TEMP\confreg\iisexpress.log", "$env:TEMP\confreg\iisexpress.err.log", "$env:TEMP\confreg\modern.log", "$env:TEMP\confreg\modern.err.log", "$env:TEMP\confreg\gateway.log", "$env:TEMP\confreg\gateway.err.log")) {
             Write-Host "::group::$log"
             if (Test-Path $log) { Get-Content $log -Tail 100 } else { Write-Host "(absent)" }
             Write-Host "::endgroup::"
