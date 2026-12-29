@@ -3,6 +3,23 @@
 [![CI](https://github.com/CodeWizard-Nisar/aspnet-mvc5-to-net10-migration/actions/workflows/ci.yml/badge.svg)](https://github.com/CodeWizard-Nisar/aspnet-mvc5-to-net10-migration/actions/workflows/ci.yml)
 [![CI (Windows, IIS Express)](https://github.com/CodeWizard-Nisar/aspnet-mvc5-to-net10-migration/actions/workflows/ci-windows.yml/badge.svg)](https://github.com/CodeWizard-Nisar/aspnet-mvc5-to-net10-migration/actions/workflows/ci-windows.yml)
 
+> **Status of the two badges.** The Linux workflow is green: the solution builds with warnings as errors, and the
+> whole test suite runs — including the 101 characterization tests through the complete strangler stack (gateway +
+> legacy wizard + migrated admin portal) on *both* ORM providers.
+>
+> The Windows workflow, which hosts the legacy app on **real IIS Express**, is currently red, and deliberately left
+> that way rather than quietly scoped down. It was added precisely to catch what a Mono-based Linux host cannot, and
+> it immediately earned its place by finding two application-breaking defects that every other check passed over —
+> 52 missing assembly binding redirects and a session module registered with a `preCondition` that stopped IIS
+> serving the shared-session endpoint. Both are fixed; see
+> [docs/08-tradeoffs.md](docs/08-tradeoffs.md#what-it-cost).
+>
+> What remains open: under real IIS the legacy public wizard throws `NullReferenceException` in
+> `WizardSession.Load()`, and the shared-session endpoint returns 500 to the migrated admin pages. This is a genuine
+> IIS-versus-Mono difference in how session state is made available to a request, not a CI configuration problem, and
+> it is the next thing to fix. It is written down here rather than hidden because a red badge with a precise
+> diagnosis is worth more than a green one that was arranged by testing less.
+
 Migrating a legacy ASP.NET MVC 5 app to .NET 10 incrementally, with both
 versions running behind a proxy while pages move across one at a time.
 
