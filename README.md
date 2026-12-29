@@ -12,7 +12,7 @@
 > it immediately earned its place by finding two application-breaking defects that every other check passed over —
 > 52 missing assembly binding redirects and a session module registered with a `preCondition` that stopped IIS
 > serving the shared-session endpoint. Both are fixed; see
-> [docs/08-tradeoffs.md](docs/08-tradeoffs.md#what-it-cost).
+> [docs/08-tradeoffs.md](docs/08-tradeoffs.md).
 >
 > What remains open: under real IIS the legacy public wizard throws `NullReferenceException` in
 > `WizardSession.Load()`, and the shared-session endpoint returns 500 to the migrated admin pages. This is a genuine
