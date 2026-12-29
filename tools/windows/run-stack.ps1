@@ -155,7 +155,10 @@ Step 'Waiting for the apps to answer'
 $modernUp  = Wait-Until 'http://localhost:5100/health/live'   'Modern.Web' 'src\Modern.Web'
 $gatewayUp = Wait-Until 'http://localhost:5000/gateway/health' 'Gateway'    'src\Gateway'
 if (-not ($modernUp -and $gatewayUp)) {
-  Write-Warning 'The stack is not fully up. The URLs below will not work until the errors above are resolved.'
+  # Exit non-zero so an automated caller fails at the point of the problem. Without this a build agent sails past a
+  # dead stack and reports "nothing is answering" from the test step instead, which hides the real error.
+  Write-Error 'The stack is not fully up; see the errors above and the logs in $env:TEMP\confreg.'
+  exit 1
 }
 
 Write-Host "`nOpen:" -ForegroundColor Green

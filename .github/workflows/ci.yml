@@ -108,7 +108,10 @@ jobs:
   # ---------------------------------------------------------------------------------------------------------------
   characterization-linux:
     name: Characterization suite (Mono host)
-    runs-on: ubuntu-latest
+    # Pinned, not ubuntu-latest: the Mono FastCGI server was dropped from Ubuntu's archive after 24.04, and
+    # ubuntu-latest has since moved to 26.04. Pinning is right for a host that only exists to stand in for IIS;
+    # the jobs that matter run on whatever ubuntu-latest currently is.
+    runs-on: ubuntu-24.04
     needs: build
     services:
       sql:
@@ -142,23 +145,22 @@ jobs:
           done
           exit 1
 
-      - name: Start the stack (gateway, Legacy.Web on Mono, Modern.Web)
-        run: CONFIG=Release tools/linux/host-stack.sh
-
+      # Starting the stack and running the tests share ONE step on purpose. A runner may terminate a step's child
+      # processes when that step ends, so a stack started in its own step can be gone by the time the tests run -
+      # which is exactly how this workflow failed first time round, with the apps logging a clean start-up and the
+      # tests then reporting that nothing was listening.
+      #
       # The provider matrix is the Phase 7 claim: the same 101 tests and the same 36 snapshots pass whether the
       # Talks/Registrations bounded context is served by EF Core or by EF6.
-      - name: Characterization suite, EF Core provider
+      - name: Start the stack and run the characterization suite (EF Core, then EF6)
         env:
           CONFREG_BASE_URL: http://localhost:5000
-        run: dotnet test tests/Characterization -c Release --no-build
-
-      - name: Restart the stack on the EF6 provider
-        run: DATA_PROVIDER=Ef6 CONFIG=Release tools/linux/host-stack.sh
-
-      - name: Characterization suite, EF6 provider
-        env:
-          CONFREG_BASE_URL: http://localhost:5000
-        run: dotnet test tests/Characterization -c Release --no-build
+        run: |
+          set -e
+          CONFIG=Release tools/linux/host-stack.sh
+          dotnet test tests/Characterization -c Release --no-build
+          DATA_PROVIDER=Ef6 CONFIG=Release tools/linux/host-stack.sh
+          dotnet test tests/Characterization -c Release --no-build
 
       - name: Application logs (on failure)
         if: failure()

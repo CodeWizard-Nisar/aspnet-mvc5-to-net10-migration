@@ -67,18 +67,24 @@ jobs:
       - name: Legacy app configuration
         run: Copy-Item config\secrets.config.example src\Legacy.Web\secrets.config
 
+      # Starting the stack and running the tests share ONE step on purpose: a Windows runner terminates a step's
+      # child processes when the step ends, so a stack started in its own step is gone before the tests run. That is
+      # how this job failed on its first attempt - the apps logged a clean start-up and the tests then reported that
+      # nothing was listening on the gateway's port.
+      #
       # Reuses the script a developer uses on Windows, so CI exercises the documented path rather than a parallel one.
       # -SkipSqlContainer because LocalDB is already running and Docker is not involved; -LogToFile because there is
       # no console window to read on an agent.
-      - name: Start the stack (IIS Express, Modern.Web, gateway)
-        run: .\tools\windows\run-stack.ps1 -SkipSqlContainer -LogToFile
-
+      #
       # The point of the whole job: the same 101 tests and 36 snapshots as every other environment, against a stack
       # whose legacy half is served by IIS.
-      - name: Characterization suite through the gateway
+      - name: Start the stack on IIS Express and run the characterization suite
         env:
           CONFREG_BASE_URL: http://localhost:5000
-        run: dotnet test tests\Characterization -c Release --no-build
+        run: |
+          .\tools\windows\run-stack.ps1 -SkipSqlContainer -LogToFile
+          if ($LASTEXITCODE -ne 0) { throw 'The stack did not start.' }
+          dotnet test tests\Characterization -c Release --no-build
 
       - name: Application logs (on failure)
         if: failure()
