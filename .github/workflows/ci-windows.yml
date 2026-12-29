@@ -118,6 +118,23 @@ jobs:
               }
               Write-Host "::endgroup::"
             }
+
+            # The session endpoint rejects a request without the adapters' internal key header, so the direct probe
+            # above shows only that it is alive and enforcing auth. ASP.NET records the unhandled exception itself in
+            # the Windows Application log, which is the one place the legacy stack trace can be read from here.
+            Write-Host "::group::Windows Application log (ASP.NET / .NET Runtime)"
+            try {
+              Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-20) } -ErrorAction Stop |
+                Where-Object { $_.ProviderName -match 'ASP\.NET|\.NET Runtime' } |
+                Select-Object -First 5 |
+                ForEach-Object {
+                  Write-Host "--- $($_.TimeCreated) $($_.ProviderName)"
+                  Write-Host $_.Message.Substring(0, [Math]::Min(1800, $_.Message.Length))
+                }
+            } catch {
+              Write-Host "could not read the Application log: $($_.Exception.Message)"
+            }
+            Write-Host "::endgroup::"
           }
 
           exit $testExit
