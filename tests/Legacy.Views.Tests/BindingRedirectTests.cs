@@ -51,12 +51,15 @@ public class BindingRedirectTests
         return declared;
     }
 
-    /// <summary>Name to assembly version, for every strong-named assembly the build copies into bin.</summary>
-    private static Dictionary<string, string>? StrongNamedInBin()
+    /// <summary>
+    /// Name to assembly version, for every strong-named assembly the build copies into bin. Empty when Legacy.Web has
+    /// not been built here, which the tests treat as "nothing to compare against" rather than as a failure.
+    /// </summary>
+    private static Dictionary<string, string> StrongNamedInBin()
     {
-        if (!Directory.Exists(BinPath)) return null;
-
         var found = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (!Directory.Exists(BinPath)) return found;
+
         foreach (var dll in Directory.GetFiles(BinPath, "*.dll"))
         {
             AssemblyName name;
@@ -65,14 +68,14 @@ public class BindingRedirectTests
             var token = name.GetPublicKeyToken();
             if (token is { Length: > 0 } && name.Version != null) found[name.Name!] = name.Version.ToString();
         }
-        return found.Count == 0 ? null : found;
+        return found;
     }
 
     [Fact]
     public void Every_binding_redirect_points_at_the_version_that_is_actually_in_bin()
     {
         var inBin = StrongNamedInBin();
-        if (inBin is null) return; // Legacy.Web has not been built here; nothing to compare against
+        if (inBin.Count == 0) return; // Legacy.Web has not been built here; nothing to compare against
 
         var wrong = DeclaredRedirects()
             .Where(r => inBin.TryGetValue(r.Key, out var actual) && actual != r.Value)
@@ -90,7 +93,7 @@ public class BindingRedirectTests
     public void Every_strong_named_assembly_in_bin_has_a_binding_redirect()
     {
         var inBin = StrongNamedInBin();
-        if (inBin is null) return;
+        if (inBin.Count == 0) return;
 
         var declared = DeclaredRedirects();
         var missing = inBin.Keys.Where(name => !declared.ContainsKey(name)).OrderBy(name => name).ToList();

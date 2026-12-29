@@ -48,8 +48,37 @@ off it instead.
 Windows. Everything in this repository was developed on Linux, so the legacy app ran under a **Mono test harness** —
 which is why Phase 6's legacy-versus-modern numbers are not a verdict on .NET Framework, and why the first real IIS run
 immediately surfaced a routing bug (`UrlRoutingModule`, see [00-setup.md](00-setup.md)) that the Linux host could never
-have caught. **Four separate Windows-only defects surfaced only once the app ran on real IIS**, none of which the
+have caught. **Five separate Windows-only defects surfaced only once the app ran on real IIS**, none of which the
 Linux harness could reproduce.
+
+The fifth is the clearest illustration of the gap, and it was found by the Windows CI job rather than by hand. Under
+IIS Express every request returned HTTP 500:
+
+```
+Could not load file or assembly 'Microsoft.Extensions.Logging.Abstractions, Version=8.0.0.2' ...
+The located assembly's manifest definition does not match the assembly reference.
+```
+
+.NET Framework binds strong-named assemblies by **exact** version. The packages that arrived with SystemWebAdapters
+bring the whole `Microsoft.Extensions.*` family, and their servicing revisions do not agree with one another: the app
+is compiled against `Logging.Abstractions` 8.0.0.2 and the build copies 8.0.0.3 into `bin`. On .NET Core that
+difference does not exist — it rolls forward. Here it takes the application down completely, and:
+
+- the build is clean, with zero warnings, even with `-warnaserror`;
+- Mono does not enforce exact binding, so **the full 101-test characterization suite passed** against a stack that was
+  dead under real IIS;
+- the only symptom is a 500 on every page, which looks like a database or configuration problem.
+
+Of the 59 strong-named assemblies deployed with the app, **52 had no binding redirect at all**, and checking the 7
+that did exist found 2 that had silently drifted as package versions moved. Keeping several dozen redirects correct by
+hand is a real, recurring tax on running modern libraries under .NET Framework — one that rarely appears on a
+migration estimate. It is now checked by tests
+([tests/Legacy.Views.Tests/BindingRedirectTests.cs](../tests/Legacy.Views.Tests/BindingRedirectTests.cs)) that read
+`Web.config` and `bin` together, because the failure is invisible to every other safety net here.
+
+The honest conclusion is narrower than "Mono is a reasonable stand-in": it is a reasonable stand-in **for behaviour**,
+and no stand-in at all **for hosting and assembly loading**. A green suite against it says the migration is correct,
+not that the app will start.
 
 **When I would choose differently.** If the legacy app had years left, or if the team had no Windows build agents, I
 would containerise it: a Windows container in CI would have caught the IIS routing bug on the first push. If I were

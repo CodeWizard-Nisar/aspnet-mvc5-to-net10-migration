@@ -20,6 +20,9 @@ env:
   # Local-development demo values, the same ones in config/secrets.config.example. Not secrets: a real deployment
   # supplies these from a secret store (docs/03-libraries.md).
   ConfReg__ConnectionString: "Server=localhost,1433;Database=ConfReg;User Id=sa;Password=ConfReg_Dev_Passw0rd!;TrustServerCertificate=True;"
+  # Read by the characterization harness, which opens the database directly. It defaults to this same address, but
+  # relying on a default that happens to match is how the Windows job came to fail.
+  CONFREG_TEST_SQL: "Server=localhost,1433;Database=ConfReg;User Id=sa;Password=ConfReg_Dev_Passw0rd!;TrustServerCertificate=True;"
   ConfReg__RemoteAppApiKey: deadbeefdeadbeefdeadbeefdeadbeef
   ConfReg__LegacyCryptoKey: Y29uZnJlZy1kZW1vLWtleS1OT1QtQS1TRUNSRVQtMDA=
   ConfReg__LegacyCryptoIv: Y29uZnJlZy1kZW1vLWl2IQ==

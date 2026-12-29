@@ -34,6 +34,11 @@ env:
   # LocalDB uses Windows authentication, so there is no password here. The rest are the demo values from
   # config/secrets.config.example.
   ConfReg__ConnectionString: "Server=(localdb)\\MSSQLLocalDB;Database=ConfReg;Integrated Security=true;TrustServerCertificate=True;"
+  # The characterization harness opens the database itself, to arrange rows and to read back what a request did, and
+  # it reads this variable rather than ConfReg__ConnectionString. Without it the harness falls back to the Docker SQL
+  # Server address, which does not exist on a Windows runner, and every test fails with "server was not found" while
+  # the application itself is perfectly healthy.
+  CONFREG_TEST_SQL: "Server=(localdb)\\MSSQLLocalDB;Database=ConfReg;Integrated Security=true;TrustServerCertificate=True;"
   ConfReg__RemoteAppApiKey: deadbeefdeadbeefdeadbeefdeadbeef
   ConfReg__LegacyCryptoKey: Y29uZnJlZy1kZW1vLWtleS1OT1QtQS1TRUNSRVQtMDA=
   ConfReg__LegacyCryptoIv: Y29uZnJlZy1kZW1vLWl2IQ==
