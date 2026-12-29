@@ -80,14 +80,41 @@ function Start-App([string]$projectDir, [string]$logName) {
 
 # Poll a URL until it answers, so a process that died on startup is reported here instead of in the browser.
 function Wait-Until([string]$url, [string]$label, [string]$projectDir, [int]$seconds = 40) {
+  # An app that answers with an error is a different problem from one that is not listening yet, and the two used to
+  # look identical here: both just timed out. The last HTTP status and error page are kept so the report can tell
+  # "nothing is listening" from "it started and then threw", which is almost always a configuration mistake.
+  $lastStatus = $null
+  $lastBody = $null
+
   for ($i = 0; $i -lt $seconds; $i++) {
     try {
       Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 2 | Out-Null
       Write-Host "  $label is up" -ForegroundColor Green
       return $true
-    } catch { Start-Sleep -Seconds 1 }
+    } catch {
+      if ($_.Exception.Response) {
+        $lastStatus = $_.Exception.Response.StatusCode
+        # ErrorDetails.Message carries the response body for a failed Invoke-WebRequest on both Windows PowerShell
+        # and PowerShell 7, which is where ASP.NET's error page ends up.
+        if ($_.ErrorDetails -and $_.ErrorDetails.Message) { $lastBody = $_.ErrorDetails.Message }
+      }
+      Start-Sleep -Seconds 1
+    }
   }
-  Write-Warning "$label did not come up at $url."
+
+  if ($lastStatus) {
+    Write-Warning "$label answered at $url but with HTTP $([int]$lastStatus) ($lastStatus), so it started and then failed."
+    if ($lastBody) {
+      # ASP.NET's error page is HTML. The tags are stripped so the exception and stack are readable in a log.
+      $text = ($lastBody -replace '(?s)<script.*?</script>', '' -replace '(?s)<style.*?</style>', '' -replace '<[^>]+>', ' ') `
+              -replace '&lt;', '<' -replace '&gt;', '>' -replace '&amp;', '&' -replace '&quot;', '"' -replace '&#39;', "'"
+      $text = ($text -split '\r?\n' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) -join [Environment]::NewLine
+      Write-Host '---- error page ----' -ForegroundColor Yellow
+      Write-Host (($text -split [Environment]::NewLine | Select-Object -First 40) -join [Environment]::NewLine)
+    }
+  } else {
+    Write-Warning "$label did not come up at $url (nothing answered on that port)."
+  }
   Write-Warning 'Read the error in its own window, or run it in the foreground to see it:'
   Write-Warning "    dotnet run -c Release --project $projectDir"
   return $false
