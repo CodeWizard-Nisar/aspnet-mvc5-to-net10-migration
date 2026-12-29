@@ -1,5 +1,8 @@
 # aspnet-mvc5-to-net10-migration
 
+[![CI](https://github.com/CodeWizard-Nisar/aspnet-mvc5-to-net10-migration/actions/workflows/ci.yml/badge.svg)](https://github.com/CodeWizard-Nisar/aspnet-mvc5-to-net10-migration/actions/workflows/ci.yml)
+[![CI (Windows, IIS Express)](https://github.com/CodeWizard-Nisar/aspnet-mvc5-to-net10-migration/actions/workflows/ci-windows.yml/badge.svg)](https://github.com/CodeWizard-Nisar/aspnet-mvc5-to-net10-migration/actions/workflows/ci-windows.yml)
+
 Migrating a legacy ASP.NET MVC 5 app to .NET 10 incrementally, with both
 versions running behind a proxy while pages move across one at a time.
 
@@ -126,6 +129,11 @@ dotnet test tests/Libraries.Net10     # the shared libraries on .NET 10, real SQ
 dotnet test tests/Jobs.Worker.Tests   # the Worker hosted in-process
 CONFREG_BASE_URL=http://localhost:5000 dotnet test tests/Characterization
 ```
+
+CI runs all of this on every push and pull request: a Linux workflow (build with warnings as errors, then the suites,
+then the whole strangler stack with the characterization suite on **both** ORM providers) and a separate Windows
+workflow that hosts the legacy app on **real IIS Express** — the only environment that catches IIS-specific bugs, which
+is why it has its own badge rather than being folded into the Linux result.
 
 The characterization suite is the one that matters: the same 101 tests and the same 36 snapshot files pass against the
 all-legacy app, against a half-migrated admin portal, and against the fully migrated one.

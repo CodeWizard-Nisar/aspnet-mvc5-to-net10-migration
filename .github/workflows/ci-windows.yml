@@ -1,0 +1,90 @@
+name: CI (Windows, IIS Express)
+
+# The job that matters most, and the one this repository went too long without.
+#
+# Legacy.Web is a .NET Framework 4.8 System.Web application. Everywhere else in CI it runs on Mono, which is a
+# different implementation of System.Web with a different request pipeline - so a Linux job can compile it, serve it,
+# and still miss anything IIS-specific. Four separate defects reached a real machine for exactly that reason,
+# including an IIS routing bug that made every URL return 403.14 or 404 while the Mono host served them happily
+# (docs/00-setup.md).
+#
+# This workflow is deliberately SEPARATE from ci.yml rather than another job inside it, for two reasons:
+#   - its badge then reports honestly on its own, instead of being averaged into the Linux result;
+#   - its environment assumptions (below) are unverified, so it should be free to be red while they are settled
+#     without implying the rest of the build is broken.
+#
+# UNVERIFIED ASSUMPTION: that the runner provides SQL Server Express LocalDB. It is the lightest option on a Windows
+# runner (Linux service containers are not available there), but if the instance is absent or named differently this
+# job fails at the database step and nothing else. The fix is one line: point ConfReg__ConnectionString at whatever
+# SQL Server the runner does provide, or install one.
+#
+# It is kept lean for the same reason: build, seed, start, run the suite. Once it is green, the obvious extension is
+# a second run with the admin pages routed back to Legacy.Web, which would prove page rollback works on IIS too -
+# that is a copy of the run step with Migration__Pages__* set to Legacy.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  DOTNET_NOLOGO: "true"
+  # LocalDB uses Windows authentication, so there is no password here. The rest are the demo values from
+  # config/secrets.config.example.
+  ConfReg__ConnectionString: "Server=(localdb)\\MSSQLLocalDB;Database=ConfReg;Integrated Security=true;TrustServerCertificate=True;"
+  ConfReg__RemoteAppApiKey: deadbeefdeadbeefdeadbeefdeadbeef
+  ConfReg__LegacyCryptoKey: Y29uZnJlZy1kZW1vLWtleS1OT1QtQS1TRUNSRVQtMDA=
+  ConfReg__LegacyCryptoIv: Y29uZnJlZy1kZW1vLWl2IQ==
+  ConfReg__PaymentApiKey: sk_test_DEMO_not_a_real_key
+
+jobs:
+  windows:
+    name: Build and characterization suite on IIS Express
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # Builds the net48 projects against the real targeting pack rather than the reference-assembly NuGet package
+      # the Linux jobs use, so a difference between the two shows up here.
+      - name: Build (Release)
+        run: dotnet build ConfReg.sln -c Release
+
+      - name: Start LocalDB
+        run: |
+          sqllocaldb info
+          sqllocaldb start MSSQLLocalDB
+          sqllocaldb info MSSQLLocalDB
+
+      - name: Create and seed the database
+        run: dotnet run -c Release --no-build --project tools\DbInit
+
+      - name: Legacy app configuration
+        run: Copy-Item config\secrets.config.example src\Legacy.Web\secrets.config
+
+      # Reuses the script a developer uses on Windows, so CI exercises the documented path rather than a parallel one.
+      # -SkipSqlContainer because LocalDB is already running and Docker is not involved; -LogToFile because there is
+      # no console window to read on an agent.
+      - name: Start the stack (IIS Express, Modern.Web, gateway)
+        run: .\tools\windows\run-stack.ps1 -SkipSqlContainer -LogToFile
+
+      # The point of the whole job: the same 101 tests and 36 snapshots as every other environment, against a stack
+      # whose legacy half is served by IIS.
+      - name: Characterization suite through the gateway
+        env:
+          CONFREG_BASE_URL: http://localhost:5000
+        run: dotnet test tests\Characterization -c Release --no-build
+
+      - name: Application logs (on failure)
+        if: failure()
+        run: |
+          foreach ($log in @("$env:TEMP\confreg\modern.log", "$env:TEMP\confreg\modern.err.log", "$env:TEMP\confreg\gateway.log", "$env:TEMP\confreg\gateway.err.log")) {
+            Write-Host "::group::$log"
+            if (Test-Path $log) { Get-Content $log -Tail 100 } else { Write-Host "(absent)" }
+            Write-Host "::endgroup::"
+          }

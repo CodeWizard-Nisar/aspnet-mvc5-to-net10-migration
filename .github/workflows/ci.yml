@@ -1,0 +1,168 @@
+name: CI
+
+# The Linux half of CI. Every step here is a command that is run during development, so this workflow is a
+# transcription of a known-good sequence rather than a guess.
+#
+# The Windows half lives in ci-windows.yml, deliberately separate: it hosts Legacy.Web on real IIS Express, which is
+# the only way to catch the class of bug a Mono-based Linux host cannot reproduce. Keeping it in its own workflow
+# means its badge reports honestly on its own, instead of being averaged into this one.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
+  # Local-development demo values, the same ones in config/secrets.config.example. Not secrets: a real deployment
+  # supplies these from a secret store (docs/03-libraries.md).
+  ConfReg__ConnectionString: "Server=localhost,1433;Database=ConfReg;User Id=sa;Password=ConfReg_Dev_Passw0rd!;TrustServerCertificate=True;"
+  ConfReg__RemoteAppApiKey: deadbeefdeadbeefdeadbeefdeadbeef
+  ConfReg__LegacyCryptoKey: Y29uZnJlZy1kZW1vLWtleS1OT1QtQS1TRUNSRVQtMDA=
+  ConfReg__LegacyCryptoIv: Y29uZnJlZy1kZW1vLWl2IQ==
+  ConfReg__PaymentApiKey: sk_test_DEMO_not_a_real_key
+
+jobs:
+  # ---------------------------------------------------------------------------------------------------------------
+  # Fast gate: everything that needs no database. Finishes in a couple of minutes, so a broken build or a broken
+  # Razor view is reported before the slower jobs have finished starting SQL Server.
+  # ---------------------------------------------------------------------------------------------------------------
+  build:
+    name: Build and tests without infrastructure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # -warnaserror locks in the zero-warning state. It also means a NEWLY PUBLISHED NuGet advisory will fail this
+      # job without anything in the repository changing - which is exactly how GHSA-ffhp-5cmr-mj35 was caught
+      # (docs/07-efcore.md). That is intended, not an accident: read the warning, bump the package.
+      - name: Build (Release, warnings are errors)
+        run: dotnet build ConfReg.sln -c Release -warnaserror
+
+      # The two net48 projects are compiled here too, on Linux, because they are SDK-style
+      # (see the comment at the top of src/Legacy.Web/Legacy.Web.csproj).
+      - name: Legacy Razor views parse
+        run: dotnet test tests/Legacy.Views.Tests -c Release --no-build
+
+      - name: JSON wire format and gateway routing table
+        run: dotnet test tests/Strangler.Tests -c Release --no-build
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # The shared libraries and the background jobs against a real SQL Server. No web host involved.
+  # ---------------------------------------------------------------------------------------------------------------
+  database-tests:
+    name: Shared libraries and jobs (real SQL Server)
+    runs-on: ubuntu-latest
+    needs: build
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: ConfReg_Dev_Passw0rd!
+        ports:
+          - 1433:1433
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build (Release)
+        run: dotnet build ConfReg.sln -c Release
+
+      # Polls rather than relying on a container health check, because the path to sqlcmd inside the SQL Server image
+      # has moved between tags. DbInit is the project's own tool and reports clearly when the server is not up yet.
+      - name: Wait for SQL Server, then create and seed the database
+        run: |
+          for attempt in $(seq 1 30); do
+            if dotnet run -c Release --no-build --project tools/DbInit; then exit 0; fi
+            echo "SQL Server not ready yet (attempt $attempt); retrying in 5s"
+            sleep 5
+          done
+          echo "SQL Server did not become available" >&2
+          exit 1
+
+      # EF6 and EF Core side by side on .NET 10, including the parity tests that assert the two ORMs agree.
+      - name: Shared libraries on .NET 10
+        run: dotnet test tests/Libraries.Net10 -c Release --no-build
+
+      - name: Worker Service wiring and health endpoints
+        run: dotnet test tests/Jobs.Worker.Tests -c Release --no-build
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # The whole strangler stack, and the characterization suite against it: gateway in front, the public wizard served
+  # by the net48 app, the admin portal served by .NET 10, one shared session between them.
+  #
+  # Legacy.Web runs on Mono here because the runner is Linux. That is a stand-in for IIS and does NOT prove the app
+  # works under IIS - see tools/linux/README.md and the honesty section of docs/05-strangler.md. It does prove that
+  # the migration, the routing, the shared session and the wire format all still behave.
+  # ---------------------------------------------------------------------------------------------------------------
+  characterization-linux:
+    name: Characterization suite (Mono host)
+    runs-on: ubuntu-latest
+    needs: build
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: ConfReg_Dev_Passw0rd!
+        ports:
+          - 1433:1433
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install the Mono host prerequisites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mono-complete mono-fastcgi-server4 nginx-light
+
+      - name: Build (Release)
+        run: dotnet build ConfReg.sln -c Release
+
+      - name: Wait for SQL Server, then create and seed the database
+        run: |
+          for attempt in $(seq 1 30); do
+            if dotnet run -c Release --no-build --project tools/DbInit; then exit 0; fi
+            echo "SQL Server not ready yet (attempt $attempt); retrying in 5s"
+            sleep 5
+          done
+          exit 1
+
+      - name: Start the stack (gateway, Legacy.Web on Mono, Modern.Web)
+        run: CONFIG=Release tools/linux/host-stack.sh
+
+      # The provider matrix is the Phase 7 claim: the same 101 tests and the same 36 snapshots pass whether the
+      # Talks/Registrations bounded context is served by EF Core or by EF6.
+      - name: Characterization suite, EF Core provider
+        env:
+          CONFREG_BASE_URL: http://localhost:5000
+        run: dotnet test tests/Characterization -c Release --no-build
+
+      - name: Restart the stack on the EF6 provider
+        run: DATA_PROVIDER=Ef6 CONFIG=Release tools/linux/host-stack.sh
+
+      - name: Characterization suite, EF6 provider
+        env:
+          CONFREG_BASE_URL: http://localhost:5000
+        run: dotnet test tests/Characterization -c Release --no-build
+
+      - name: Application logs (on failure)
+        if: failure()
+        run: |
+          for log in /tmp/confreg/modern.log /tmp/confreg/gateway.log /tmp/confreg-fcgi.out /tmp/confreg-nginx-error.log; do
+            echo "::group::$log"; tail -n 100 "$log" 2>/dev/null || echo "(absent)"; echo "::endgroup::"
+          done

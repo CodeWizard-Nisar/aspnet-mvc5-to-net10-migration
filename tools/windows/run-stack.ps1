@@ -5,6 +5,8 @@
       .\tools\windows\run-stack.ps1 -SkipLegacy      .NET 10 only: admin portal, no public wizard, no IIS needed
       .\tools\windows\run-stack.ps1 -RecreateDatabase
       .\tools\windows\run-stack.ps1 -Stop            stop what this script started
+      .\tools\windows\run-stack.ps1 -SkipSqlContainer   SQL Server is already running (CI, or a local instance)
+      .\tools\windows\run-stack.ps1 -LogToFile          write each app's output to %TEMP%\confreg instead of a window
 
   Prerequisites: Docker Desktop (SQL Server) and the .NET 10 SDK. Legacy.Web additionally needs IIS Express, because
   System.Web cannot run on Kestrel. Step-by-step equivalents and troubleshooting: docs/00-setup.md.
@@ -18,6 +20,8 @@ param(
   [switch]$RecreateDatabase,
   [switch]$SkipLegacy,
   [switch]$Stop,
+  [switch]$SkipSqlContainer,
+  [switch]$LogToFile,
   [string]$IisExpress
 )
 
@@ -60,9 +64,18 @@ function Stop-ConfReg([switch]$IncludeIis) {
 # (for example "D:\New folder\...") cannot break it. Start-Process does NOT quote -ArgumentList entries, so passing
 # --project <path-with-space> silently handed dotnet a truncated path and the window died instantly, which looked like
 # "localhost refused to connect" with no error anywhere.
-function Start-App([string]$projectDir) {
+function Start-App([string]$projectDir, [string]$logName) {
   if (-not (Test-Path $projectDir)) { throw "Project directory not found: $projectDir" }
-  Start-Process -FilePath 'dotnet' -ArgumentList @('run', '-c', 'Release') -WorkingDirectory $projectDir
+  if ($LogToFile) {
+    # No console is attached on a build agent, so an app that dies at start-up would otherwise leave nothing to read.
+    $logDir = Join-Path $env:TEMP 'confreg'
+    New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+    Start-Process -FilePath 'dotnet' -ArgumentList @('run', '-c', 'Release') -WorkingDirectory $projectDir `
+      -RedirectStandardOutput (Join-Path $logDir "$logName.log") `
+      -RedirectStandardError  (Join-Path $logDir "$logName.err.log")
+  } else {
+    Start-Process -FilePath 'dotnet' -ArgumentList @('run', '-c', 'Release') -WorkingDirectory $projectDir
+  }
 }
 
 # Poll a URL until it answers, so a process that died on startup is reported here instead of in the browser.
@@ -90,10 +103,14 @@ if ($Stop) {
 Step 'Stopping anything still running from a previous run'
 Stop-ConfReg
 
-Step 'SQL Server (Docker)'
-if (-not (Test-Path (Join-Path $root '.env'))) { Copy-Item (Join-Path $root '.env.example') (Join-Path $root '.env') }
-docker compose --project-directory $root up -d
-if ($LASTEXITCODE -ne 0) { throw 'docker compose failed. Is Docker Desktop running?' }
+if ($SkipSqlContainer) {
+  Step 'SQL Server (assumed already running)'
+} else {
+  Step 'SQL Server (Docker)'
+  if (-not (Test-Path (Join-Path $root '.env'))) { Copy-Item (Join-Path $root '.env.example') (Join-Path $root '.env') }
+  docker compose --project-directory $root up -d
+  if ($LASTEXITCODE -ne 0) { throw 'docker compose failed. Is Docker Desktop running?' }
+}
 
 Step 'Build (Release)'
 dotnet build (Join-Path $root 'ConfReg.sln') -c Release
@@ -127,12 +144,12 @@ if (-not $SkipLegacy) {
 Step 'Modern.Web (http://localhost:5100)'
 # While the login page still lives on Legacy.Web, Modern.Web accepts that login via the shared session.
 [Environment]::SetEnvironmentVariable('Auth__AcceptLegacySession', $(if ($SkipLegacy) { 'false' } else { 'true' }))
-Start-App (Join-Path $root 'src\Modern.Web')
+Start-App (Join-Path $root 'src\Modern.Web') 'modern'
 
 Step 'Gateway (http://localhost:5000)'
 # Without Legacy.Web there is nowhere to log in, so the login page has to come from Modern.Web.
 if ($SkipLegacy) { [Environment]::SetEnvironmentVariable('Migration__Pages__Account', 'Modern') }
-Start-App (Join-Path $root 'src\Gateway')
+Start-App (Join-Path $root 'src\Gateway') 'gateway'
 
 Step 'Waiting for the apps to answer'
 $modernUp  = Wait-Until 'http://localhost:5100/health/live'   'Modern.Web' 'src\Modern.Web'
